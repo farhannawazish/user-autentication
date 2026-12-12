@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  BrowserRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
+
+async function readJsonResponse(response) {
+  const contentType = response.headers.get('content-type') || '';
+
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'The API returned a non-JSON response. Restart the server and make sure its latest code is running.'
+    );
+  }
+
+  return response.json();
+}
+
+function ProtectedRoute({ token, children }) {
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
+
+function AuthForm({ isRegister, onLogin }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
+
+    if (isRegister && password !== confirmPassword) {
+      setError('The passwords do not match.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(`/api/auth/${isRegister ? 'register' : 'login'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await readJsonResponse(response);
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Could not complete your request.');
+      }
+
+      if (isRegister) {
+        navigate('/login', {
+          replace: true,
+          state: { message: 'Your account has been created. Please sign in.' },
+        });
+      } else {
+        onLogin(data.token);
+        navigate('/dashboard', { replace: true });
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <main className="auth-page">
+      <section className="auth-card">
+        <div className="brand-mark" aria-hidden="true">A</div>
+        <p className="eyebrow">YOUR ACCOUNT</p>
+        <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
+        <p className="auth-description">
+          {isRegister
+            ? 'Sign up with your email to get started.'
+            : 'Sign in to continue to your dashboard.'}
+        </p>
+
+        {location.state?.message && (
+          <p className="success-message" role="status">{location.state.message}</p>
+        )}
+        {error && <p className="error-message" role="alert">{error}</p>}
+
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="email">Email address</label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+            required
+          />
+
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 8 characters"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            minLength={isRegister ? 8 : undefined}
+            required
+          />
+
+          {isRegister && (
+            <>
+              <label htmlFor="confirm-password">Confirm password</label>
+              <input
+                id="confirm-password"
+                type="password"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                placeholder="Enter your password again"
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </>
+          )}
+
+          <button className="primary-button" type="submit" disabled={isLoading}>
+            {isLoading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
+          </button>
+        </form>
+
+        <p className="switch-auth">
+          {isRegister ? 'Already have an account?' : 'New here?'}{' '}
+          <Link to={isRegister ? '/login' : '/register'}>
+            {isRegister ? 'Sign in' : 'Create an account'}
+          </Link>
+        </p>
+      </section>
+    </main>
+  );
+}
+
+function Dashboard({ token, onLogout }) {
+  const [user, setUser] = useState(null);
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadUser() {
+      try {
+        const response = await fetch('/api/auth/me', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await readJsonResponse(response);
+
+        if (response.status === 401) {
+          onLogout();
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Could not load your account.');
+        }
+
+        if (isMounted) {
+          setUser(data.user);
+        }
+      } catch (requestError) {
+        if (isMounted) {
+          setError(requestError.message);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadUser();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [token, onLogout]);
+
+  if (isLoading) {
+    return <main className="dashboard-page"><p className="loading">Loading your account...</p></main>;
+  }
+
+  return (
+    <main className="dashboard-page">
+      <header className="dashboard-header">
+        <Link className="dashboard-brand" to="/dashboard">
+          <span className="brand-mark small" aria-hidden="true">A</span>
+          <span>Account space</span>
+        </Link>
+        <button className="secondary-button" type="button" onClick={onLogout}>
+          Log out
+        </button>
+      </header>
+
+      <section className="dashboard-content">
+        <p className="eyebrow">YOUR DASHBOARD</p>
+        <h1>Your account</h1>
+        <p className="dashboard-description">
+          You are signed in. Your account information is below.
+        </p>
+
+        {error && <p className="error-message" role="alert">{error}</p>}
+
+        {user && (
+          <div className="profile-card">
+            <div className="avatar" aria-hidden="true">
+              {user.email.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p className="profile-label">EMAIL ADDRESS</p>
+              <p className="profile-value">{user.email}</p>
+            </div>
+            <div className="profile-divider" />
+            <div>
+              <p className="profile-label">ACCOUNT ID</p>
+              <p className="profile-value account-id">{user.id}</p>
+            </div>
+            <div className="profile-divider" />
+            <div>
+              <p className="profile-label">MEMBER SINCE</p>
+              <p className="profile-value">
+                {new Date(user.createdAt).toLocaleDateString()}
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function App() {
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
+
+  const handleLogin = (newToken) => {
+    localStorage.setItem('token', newToken);
+    setToken(newToken);
+  };
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem('token');
+    setToken(null);
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<Navigate to={token ? '/dashboard' : '/login'} replace />}
+        />
+        <Route
+          path="/login"
+          element={
+            token
+              ? <Navigate to="/dashboard" replace />
+              : <AuthForm isRegister={false} onLogin={handleLogin} />
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            token
+              ? <Navigate to="/dashboard" replace />
+              : <AuthForm isRegister onLogin={handleLogin} />
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute token={token}>
+              <Dashboard token={token} onLogout={handleLogout} />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
