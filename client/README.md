@@ -6,7 +6,13 @@
 2. In another terminal, run `npm install` and then `npm run dev` from the `client` folder.
 3. Open the local URL printed by Vite.
 
-Vite forwards `/api` requests to `http://localhost:5000`. Keep the server running while using the client.
+Vite forwards `/api` requests to `http://localhost:5000` by default. To use a different API while developing, set `server_api` in `client/.env` to the API's base URL, then restart Vite.
+
+## Deploy separately from the API
+
+Deploy this folder as a Render Static Site with build command `npm install && npm run build` and publish directory `dist`. Set the `VITE_API_URL` environment variable to the API's base URL (for example, `https://your-api.onrender.com`, without `/api` or a trailing slash). Vite reads this value during the build.
+
+Set the API service's `CLIENT_URL` environment variable to this static site's origin, then redeploy the API.
 
 ## Pages
 

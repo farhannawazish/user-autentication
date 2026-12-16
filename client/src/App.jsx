@@ -9,12 +9,14 @@ import {
   useNavigate,
 } from 'react-router-dom';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
 async function readJsonResponse(response) {
   const contentType = response.headers.get('content-type') || '';
 
   if (!contentType.includes('application/json')) {
     throw new Error(
-      'The API returned a non-JSON response. Restart the server and make sure its latest code is running.'
+      'The API returned a non-JSON response. Check that the API URL points to the backend server.'
     );
   }
 
@@ -50,11 +52,14 @@ function AuthForm({ isRegister, onLogin }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`/api/auth/${isRegister ? 'register' : 'login'}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await fetch(
+        `${API_BASE_URL}/api/auth/${isRegister ? 'register' : 'login'}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        }
+      );
       const data = await readJsonResponse(response);
 
       if (!response.ok) {
@@ -160,7 +165,7 @@ function Dashboard({ token, onLogout }) {
 
     async function loadUser() {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await readJsonResponse(response);
