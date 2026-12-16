@@ -39,6 +39,14 @@ npm run dev
 
 Open the local URL printed by Vite. The client forwards API requests to `http://localhost:5000` by default. If needed, set `server_api` in the client's `.env` file to the server's base URL, then restart Vite.
 
+## Deploy to Render
+
+Deploy the API and client as separate services:
+
+1. Create a **Web Service** with root directory `server`, build command `npm install`, and start command `npm start`. Set `MONGODB_URI`, `JWT_SECRET`, and `CLIENT_URL` in its environment. `CLIENT_URL` is the origin of the client Static Site.
+2. Create a **Static Site** with root directory `client`, build command `npm install && npm run build`, and publish directory `dist`. Set `VITE_API_URL` to the API service's base URL, without `/api` or a trailing slash. Add a rewrite rule from `/*` to `/index.html` so React Router paths such as `/register` load correctly.
+3. Redeploy both services after setting their environment variables. Open the Static Site URL to use the app; the API service URL is not the client website.
+
 ## Authentication features
 
 - **Register:** `POST /api/auth/register` stores the email and a bcrypt-hashed password.
