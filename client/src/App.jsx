@@ -23,6 +23,194 @@ async function readJsonResponse(response) {
   return response.json();
 }
 
+const DEMO_ACTIVITY = [
+  {
+    title: 'Credential check',
+    detail: 'Bcrypt salted hash verification',
+    badge: 'Passed',
+  },
+  {
+    title: 'Session token',
+    detail: 'Signed JWT · 1h expiration window',
+    badge: 'Active',
+  },
+  {
+    title: 'Workspace route',
+    detail: 'GET /api/auth/me · Bearer guard',
+    badge: 'Verified',
+  },
+];
+
+const AUTH_CAPABILITIES = [
+  {
+    step: '01',
+    title: 'Email & Password Sign-up',
+    description:
+      'Normalizes email addresses, checks for existing accounts, and hashes passwords with bcrypt before saving.',
+  },
+  {
+    step: '02',
+    title: 'Token-Based Sign-in',
+    description:
+      'Verifies credentials and issues a signed JSON Web Token with a one-hour lifetime for stateless API access.',
+  },
+  {
+    step: '03',
+    title: 'Protected Dashboard',
+    description:
+      'Fetches your live account profile from the API with your Bearer token and logs out automatically on invalid sessions.',
+  },
+];
+
+function Home({ token, onLogout }) {
+  const isSignedIn = Boolean(token);
+
+  return (
+    <main className="home-page">
+      <header className="dashboard-header home-header">
+        <Link className="dashboard-brand" to="/">
+          <span className="brand-mark small" aria-hidden="true">A</span>
+          <span>Account space</span>
+        </Link>
+
+        <nav className="home-nav" aria-label="Primary navigation">
+          {isSignedIn ? (
+            <>
+              <Link className="nav-link" to="/dashboard">Dashboard</Link>
+              <button className="secondary-button" type="button" onClick={onLogout}>
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link className="nav-link" to="/login">Sign in</Link>
+              <Link className="primary-button nav-cta" to="/register">Create account</Link>
+            </>
+          )}
+        </nav>
+      </header>
+
+      <section className="home-hero">
+        <div className="hero-copy">
+          <p className="eyebrow">USER AUTHENTICATION PORTAL</p>
+          <h1>Secure account access, built for everyday sign-in.</h1>
+          <p className="hero-description">
+            Register with your email, sign in to receive a verified session token, and view your
+            protected account workspace with automatic session validation.
+          </p>
+
+          <div className="hero-actions">
+            {isSignedIn ? (
+              <>
+                <Link className="primary-button hero-button" to="/dashboard">
+                  Go to dashboard
+                </Link>
+                <button className="secondary-button hero-button" type="button" onClick={onLogout}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link className="primary-button hero-button" to="/register">
+                  Create your account
+                </Link>
+                <Link className="secondary-button hero-button" to="/login">
+                  Sign in to workspace
+                </Link>
+              </>
+            )}
+          </div>
+
+          <ul className="hero-highlights">
+            <li>8–72 byte password policy</li>
+            <li>1-hour JWT sessions</li>
+            <li>Protected account route</li>
+          </ul>
+        </div>
+
+        <aside className="demo-panel" aria-label="Sample workspace preview">
+          <div className="demo-panel-header">
+            <div>
+              <p className="profile-label">SAMPLE WORKSPACE PREVIEW</p>
+              <p className="demo-panel-title">Account session overview</p>
+            </div>
+            <span className={`status-pill ${isSignedIn ? 'live' : ''}`}>
+              {isSignedIn ? 'Signed in' : 'Demo preview'}
+            </span>
+          </div>
+
+          <div className="demo-user-row">
+            <div className="avatar demo-avatar" aria-hidden="true">M</div>
+            <div>
+              <p className="demo-user-email">maya.lin@company.dev</p>
+              <p className="demo-user-meta">ID: 6760a4f9c812e40019b3d210 · Member since Dec 2026</p>
+            </div>
+          </div>
+
+          <div className="demo-metrics">
+            <div>
+              <p className="profile-label">AUTH METHOD</p>
+              <p className="profile-value">Email + Password</p>
+            </div>
+            <div>
+              <p className="profile-label">SESSION TTL</p>
+              <p className="profile-value">60 minutes</p>
+            </div>
+            <div>
+              <p className="profile-label">ACCESS LEVEL</p>
+              <p className="profile-value">Verified User</p>
+            </div>
+          </div>
+
+          <div className="demo-activity-list">
+            {DEMO_ACTIVITY.map((item) => (
+              <div className="demo-activity-item" key={item.title}>
+                <div>
+                  <p className="demo-activity-title">{item.title}</p>
+                  <p className="demo-activity-detail">{item.detail}</p>
+                </div>
+                <span className="activity-badge">{item.badge}</span>
+              </div>
+            ))}
+          </div>
+
+          <p className="demo-footnote">
+            {isSignedIn
+              ? 'You already have an active token stored in this browser.'
+              : 'Sample account data shown above. Create an account to test a live session.'}
+          </p>
+        </aside>
+      </section>
+
+      <section className="features-section" aria-label="Authentication workflow">
+        <div className="section-heading">
+          <p className="eyebrow">HOW IT WORKS</p>
+          <h2>Everything needed for reliable authentication</h2>
+        </div>
+
+        <div className="features-grid">
+          {AUTH_CAPABILITIES.map((feature) => (
+            <article className="feature-card" key={feature.step}>
+              <span className="feature-step">{feature.step}</span>
+              <h3>{feature.title}</h3>
+              <p>{feature.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <footer className="home-footer">
+        <p>Account space · Email &amp; JWT authentication workspace</p>
+        <div className="home-footer-links">
+          <Link to="/login">Sign in</Link>
+          <Link to="/register">Register</Link>
+          <Link to="/dashboard">Dashboard</Link>
+        </div>
+      </footer>
+    </main>
+  );
+}
+
 function ProtectedRoute({ token, children }) {
   if (!token) {
     return <Navigate to="/login" replace />;
@@ -85,7 +273,7 @@ function AuthForm({ isRegister, onLogin }) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <div className="brand-mark" aria-hidden="true">A</div>
+        <Link className="brand-mark" to="/" aria-label="Back to home">A</Link>
         <p className="eyebrow">YOUR ACCOUNT</p>
         <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
         <p className="auth-description">
@@ -271,7 +459,7 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={<Navigate to={token ? '/dashboard' : '/login'} replace />}
+          element={<Home token={token} onLogout={handleLogout} />}
         />
         <Route
           path="/login"
